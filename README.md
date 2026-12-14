@@ -14,3 +14,14 @@ If you use this code or the data, please cite the dataset authors:
 - N. Ahmidi, L. Tao, S. Sefati, Y. Gao, C. Lea, B. Béjar Haro, L. Zappella, S. Khudanpur, R. Vidal, G. D. Hager. "A Dataset and Benchmarks for Segmentation and Recognition of Gestures in Robotic Surgery." IEEE Transactions on Biomedical Engineering, 64(9), 2017.
 
 BibTeX entries are available on the [JIGSAWS website](https://cirl.lcsr.jhu.edu/research/hmm/datasets/jigsaws_release/).
+
+## Baseline
+
+Results and interpretation: [results/baseline.md](results/baseline.md).
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/pytest
+.venv/bin/python scripts/run_baseline.py
+```
