@@ -6,7 +6,7 @@ Can simple per-trial kinematic features predict surgical skill for a surgeon the
 
 1. **The scheme matters more than the model.** On Suturing, moving from LOSO to LOUO drops Spearman rho from 0.65 to 0.16 (Ridge) and from 0.70 to 0.24 (gradient boosting), and level balanced accuracy from 0.95 to 0.44. The gap in level accuracy is clear (+0.51 [+0.23, +0.68]); the Suturing gaps in rho have intervals that include zero, because there are only 8 surgeons.
 2. **Under LOUO, Suturing models do not reliably beat the trivial baseline.** MAE improves on predicting the training mean by 0.14 (Ridge) and 0.52 (gradient boosting) GRS points, and both intervals include zero. The same holds for Needle Passing, where Ridge is nominally worse than the baseline.
-3. **Knot Tying is the exception.** Both regressors beat the baseline on unseen surgeons (MAE lower by about 1.5 points, intervals exclude zero, rho 0.53 to 0.59), and level classification reaches 0.67 balanced accuracy, although only 2 of 10 intermediate trials are recognised.
+3. **Knot Tying is the exception.** Both regressors beat the baseline on unseen surgeons (MAE lower by about 1.5 points, intervals exclude zero, rho 0.53 to 0.59), and level classification reaches 0.67 balanced accuracy, although only 2 of 10 intermediate trials are recognised. The duration-only Ridge below has lower full-GRS MAE than either 19-feature model on this task.
 4. **Near-perfect level classification under LOSO cannot be taken as evidence of skill recognition.** Each surgeon has a single self-proclaimed level, so recognising the surgeon is enough to get the level right. Under LOUO, no expert Suturing trial is classified as expert.
 5. **The level label and the GRS disagree.** In Suturing, the two self-proclaimed experts have mean GRS 13.8 and 18.8, below both intermediates (23.8 and 26.4), so level should not be read as ground-truth skill. With 7 to 8 surgeons per task, and only two experts and two intermediates, all intervals are rough.
 
@@ -126,6 +126,43 @@ Values are point estimate [95% CI]. Higher is better except for MAE (GRS points;
 
 Bias is the mean of prediction minus truth. Both regressors overrate surgeon D most (fast, self-proclaimed expert, low GRS) and underrate surgeon F, who has the highest GRS.
 
+## Knot Tying duration ablation
+
+Both models use Ridge with fold-local standardisation and the same alpha grid. One uses duration alone, and the other uses duration plus the 18 remaining robot-side kinematic summaries. Outer LOUO holds out each surgeon in turn across 36 trials from eight surgeons. Inner LOUO selects alpha by pooled MAE separately for each model and target. The five-item target subtracts the recorded *Time and motion* score from the full GRS.
+
+MAE is measured in points on each target's own scale. Δ MAE is the 19-feature model's error minus the duration-only model's error. Negative values favour adding kinematics. The paired percentile intervals use 2,000 surgeon bootstrap resamples of fixed out-of-fold predictions.
+
+| Target | Duration MAE | Duration + kinematics MAE | Δ MAE [95% interval] |
+| --- | ---: | ---: | ---: |
+| Full GRS | 3.319 | 3.576 | +0.257 [-0.20, +0.65] |
+| GRS without Time and motion | 2.847 | 2.843 | -0.004 [-0.38, +0.40] |
+
+Adding kinematic summaries increased pooled MAE by 0.257 points on full GRS and reduced it by 0.004 points on the five-item target. Both intervals span zero. After removing *Time and motion*, the effects still vary across held-out surgeons and the aggregate comparison provides little evidence of a benefit from the additional features.
+
+<details>
+<summary>Paired differences by held-out surgeon</summary>
+
+| Target | Surgeon | Trials | Δ MAE |
+| --- | --- | ---: | ---: |
+| Full GRS | B | 4 | -1.21 |
+| Full GRS | C | 5 | +0.79 |
+| Full GRS | D | 5 | +0.17 |
+| Full GRS | E | 5 | -0.19 |
+| Full GRS | F | 5 | +0.49 |
+| Full GRS | G | 5 | +0.19 |
+| Full GRS | H | 3 | +0.79 |
+| Full GRS | I | 4 | +1.11 |
+| GRS without Time and motion | B | 4 | -1.04 |
+| GRS without Time and motion | C | 5 | -0.04 |
+| GRS without Time and motion | D | 5 | -0.03 |
+| GRS without Time and motion | E | 5 | -0.05 |
+| GRS without Time and motion | F | 5 | +0.37 |
+| GRS without Time and motion | G | 5 | -0.69 |
+| GRS without Time and motion | H | 3 | +1.07 |
+| GRS without Time and motion | I | 4 | +0.76 |
+
+</details>
+
 ## Reproduce
 
 ```bash
@@ -133,3 +170,9 @@ python scripts/run_baseline.py
 ```
 
 The script writes predictions, metrics and these tables to `outputs/` (not committed).
+
+To reproduce the duration ablation:
+
+```bash
+python scripts/run_knot_tying.py
+```
