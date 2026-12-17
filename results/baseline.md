@@ -163,6 +163,45 @@ Adding kinematic summaries increased pooled MAE by 0.257 points on full GRS and 
 
 </details>
 
+## Knot Tying MiniRocket
+
+This experiment uses the same 36 trials, eight outer LOUO folds, GRS targets and MAE as the duration ablation. The duration-only Ridge is refitted in the MiniRocket environment for a like-for-like comparison.
+
+[MiniRocket](https://arxiv.org/abs/2012.08791) uses eight robot-side channels: the x, y and z positions and gripper angle of each tool. The input is trimmed and position jumps are removed using the baseline rules. Each trial is interpolated to 256 points over its own relative time. The model receives no explicit duration feature. The [aeon implementation](https://www.aeon-toolkit.org/en/v1.6.0/api_reference/auto_generated/aeon.transformations.collection.convolution_based.MiniRocket.html) uses 1,008 convolution features and seed 0. MiniRocket thresholds and feature scaling are fit on the training data within every inner and outer fold. Ridge uses the same alpha grid as the duration model, with alpha selected by inner LOUO MAE for each target.
+
+Δ MAE is MiniRocket + Ridge minus duration-only Ridge. Intervals use the same paired surgeon bootstrap of fixed out-of-fold predictions as above.
+
+| Target | Duration MAE | MiniRocket + Ridge MAE | Δ MAE [95% interval] |
+| --- | ---: | ---: | ---: |
+| Full GRS | 3.319 | 3.550 | +0.231 [-0.61, +1.13] |
+| GRS without Time and motion | 2.847 | 3.209 | +0.362 [-0.34, +1.12] |
+
+Duration-only Ridge has lower pooled MAE on both targets. MiniRocket improves MAE for four of eight held-out surgeons on full GRS and three of eight on the five-item target. Both intervals span zero. This comparison provides little evidence that the relative-time representation improves generalisation to unseen surgeons.
+
+<details>
+<summary>Paired MiniRocket differences by held-out surgeon</summary>
+
+| Target | Surgeon | Trials | Δ MAE |
+| --- | --- | ---: | ---: |
+| Full GRS | B | 4 | +0.40 |
+| Full GRS | C | 5 | +1.00 |
+| Full GRS | D | 5 | -0.37 |
+| Full GRS | E | 5 | -1.75 |
+| Full GRS | F | 5 | +1.49 |
+| Full GRS | G | 5 | -0.90 |
+| Full GRS | H | 3 | -0.10 |
+| Full GRS | I | 4 | +2.42 |
+| GRS without Time and motion | B | 4 | +0.73 |
+| GRS without Time and motion | C | 5 | +0.86 |
+| GRS without Time and motion | D | 5 | -0.09 |
+| GRS without Time and motion | E | 5 | -1.24 |
+| GRS without Time and motion | F | 5 | +1.44 |
+| GRS without Time and motion | G | 5 | -0.71 |
+| GRS without Time and motion | H | 3 | +0.02 |
+| GRS without Time and motion | I | 4 | +2.19 |
+
+</details>
+
 ## Reproduce
 
 ```bash
@@ -175,4 +214,12 @@ To reproduce the duration ablation:
 
 ```bash
 python scripts/run_knot_tying.py
+```
+
+To reproduce the MiniRocket comparison, install its dependencies in a dedicated Python 3.13 environment. The aeon version used here requires a different NumPy, pandas, SciPy and scikit-learn stack from `requirements.txt`.
+
+```bash
+python3.13 -m venv /tmp/jigsaws-minirocket-env
+/tmp/jigsaws-minirocket-env/bin/python -m pip install -r requirements-minirocket.txt
+OPENBLAS_NUM_THREADS=1 /tmp/jigsaws-minirocket-env/bin/python scripts/run_knot_tying.py --minirocket
 ```
